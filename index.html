@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Srećan Put</title>
+    <style>
+        /* Ceo ekran je zona za klik */
+        body { 
+            margin: 0; 
+            padding: 0;
+            background: white; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            width: 100vw;
+            font-family: sans-serif; 
+            overflow: hidden; 
+            cursor: pointer;
+        }
+        .blink { animation: b 0.05s infinite; }
+        @keyframes b { 0% { background: white; } 50% { background: black; } 100% { background: white; } }
+        
+        /* Video mora biti tehnički "vidljiv" da bi PiP radio, ali ga stavljamo u ugao */
+        video { 
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 1px; 
+            height: 1px; 
+            opacity: 0.1; 
+        }
+        h1 { pointer-events: none; text-align: center; }
+    </style>
+</head>
+<body onclick="pokreni()">
+
+    <div id="uputstvo">
+        <h1>Are you an idiot?</h1>
+        <p>Tap anywhere to begin the intelligence test</p>
+    </div>
+
+    <video id="v" playsinline muted loop>
+        <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+    </video>
+
+    <script>
+        let pokrenuto = false;
+
+        async function pokreni() {
+            if (pokrenuto) return; // Da ne pokreće više puta na svaki klik
+            pokrenuto = true;
+
+            const v = document.getElementById('v');
+            const uputstvo = document.getElementById('uputstvo');
+            
+            // 1. Vizuelni efekti
+            document.body.classList.add('blink');
+            uputstvo.innerHTML = "<h1 style='color:red;'>YOU ARE AN IDIOT!</h1>";
+
+            // 2. PiP Mod (Picture-in-Picture)
+            try {
+                await v.play();
+                if (v.requestPictureInPicture) {
+                    await v.requestPictureInPicture();
+                }
+            } catch (e) { console.log("PiP block"); }
+
+            // 3. ZVUK (Oscilator - sawtooth)
+            try {
+                const ac = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ac.createOscillator();
+                const g = ac.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(3000, ac.currentTime);
+                osc.connect(g);
+                g.connect(ac.destination);
+                g.gain.setValueAtTime(1, ac.currentTime);
+                osc.start();
+            } catch (e) { console.log("Audio block"); }
+
+            // 4. BESKONAČNI ALERT (sa malim odlaganjem da PiP izađe)
+            setTimeout(() => {
+                while(true) {
+                    alert("YOU ARE AN IDIOT!");
+                }
+            }, 500);
+        }
+
+        // Otežava zatvaranje taba
+        window.onbeforeunload = function() { return "X"; };
+    </script>
+</body>
+</html>
